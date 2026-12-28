@@ -17,6 +17,7 @@ export interface Account {
   institution_name: string | null;
   account_type: string | null;
   classification: Classification;
+  currency: string;
   balance: number;
   cat: CategoryKey;
   lastSnapshotAt: Date | null;
@@ -35,6 +36,13 @@ export interface SeriesPoint {
 
 export interface AccountWithSeries extends Account {
   series: SeriesPoint[];
+}
+
+/** What all accounts in one currency add up to */
+export interface CurrencyTotal {
+  currency: string;
+  net: number;
+  accounts: number;
 }
 
 export interface Totals {

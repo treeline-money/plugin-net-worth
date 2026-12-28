@@ -24,3 +24,8 @@ export function toISO(d: Date): string {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
+
+/** Banks can also have points or miles. In SimpleFIN, those are a web address. */
+export function currencyName(currency: string): string {
+  return currency.split("/").filter(Boolean).pop() ?? currency;
+}

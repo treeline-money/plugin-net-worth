@@ -2,7 +2,7 @@
   import type { PluginSDK } from "@treeline-money/plugin-sdk";
   import type { AccountWithSeries, RangeId } from "./types";
   import { CATS } from "./categories";
-  import { fmtDate } from "./format";
+  import { currencyName, fmtDate } from "./format";
   import {
     aggregateNetWorth,
     computeMovers,
@@ -12,6 +12,7 @@
     loadSnapshots,
     RANGES,
     sliceRange,
+    totalsByCurrency,
   } from "./data";
 
   import TrendChart from "./TrendChart.svelte";
@@ -34,25 +35,37 @@
   }
   let { sdk }: Props = $props();
 
-  const fmtFull = (n: number): string => sdk.currency.format(n);
-  const fmtCompact = (n: number): string => sdk.currency.formatCompact(n);
+  const fmtFull = (n: number): string => sdk.currency.format(n, currency);
+  const fmtCompact = (n: number): string => sdk.currency.formatCompact(n, currency);
   const fmtSigned = (n: number): string =>
     n > 0 ? `+${fmtFull(n)}` : fmtFull(n);
 
   interface PersistedSettings {
     exclude?: string[];
+    currency?: string;
   }
 
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
 
-  let accounts = $state<AccountWithSeries[]>([]);
-  let lastSnapshotAt = $state<Date | null>(null);
+  let allAccounts = $state<AccountWithSeries[]>([]);
 
   let rangeId = $state<RangeId>("1Y");
   let scrubIdx = $state<number | null>(null);
+  // By account. They come in order, so it's the latest.
+  let lastSnapshotDays = $state(new Map<string, string>());
   let excluded = $state<Set<string>>(new Set());
+  let chosenCurrency = $state<string | null>(null);
   let settingsHydrated = $state(false);
+
+  // Everything below is about the accounts in one currency.
+  let byCurrency = $derived(
+    totalsByCurrency(allAccounts, excluded, sdk.currency.getUserCurrency()),
+  );
+  let currency = $derived(
+    (byCurrency.find((c) => c.currency === chosenCurrency) ?? byCurrency[0])?.currency,
+  );
+  let accounts = $derived(allAccounts.filter((a) => a.currency === currency));
 
   let totals = $derived(computeTotals(accounts, excluded));
   let fullSeries = $derived(aggregateNetWorth(accounts, excluded));
@@ -75,6 +88,7 @@
     try {
       const saved = await sdk.settings.get<PersistedSettings>();
       if (saved && Array.isArray(saved.exclude)) excluded = new Set(saved.exclude);
+      if (saved?.currency) chosenCurrency = saved.currency;
       settingsHydrated = true;
 
       const raw = await loadAccounts(sdk);
@@ -91,13 +105,8 @@
         series: densifySeries(a, byAccount.get(a.account_id) ?? [], today),
       }));
 
-      const maxTime = snaps.reduce((m, s) => {
-        const t = new Date(s.snapshot_date + "T00:00:00").getTime();
-        return t > m ? t : m;
-      }, 0);
-      lastSnapshotAt = maxTime > 0 ? new Date(maxTime) : null;
-
-      accounts = withSeries;
+      lastSnapshotDays = new Map(snaps.map((s) => [s.account_id, s.snapshot_date]));
+      allAccounts = withSeries;
     } catch (e) {
       errorMsg = e instanceof Error ? e.message : String(e);
       console.error("Net worth init error:", e);
@@ -119,7 +128,10 @@
 
   $effect(() => {
     if (!settingsHydrated) return;
-    const snapshot: PersistedSettings = { exclude: [...excluded] };
+    const snapshot: PersistedSettings = {
+      exclude: [...excluded],
+      ...(chosenCurrency && { currency: chosenCurrency }),
+    };
     void sdk.settings.set<PersistedSettings>(snapshot);
   });
 
@@ -138,6 +150,11 @@
     rangeId = r;
   }
 
+  function setCurrency(c: string) {
+    chosenCurrency = c;
+    scrubIdx = null;
+  }
+
   function onScrub(idx: number | null) {
     scrubIdx = idx;
   }
@@ -150,8 +167,10 @@
   let subText = $derived.by(() => {
     const count = accounts.length;
     if (count === 0) return "No connected accounts";
-    const when = lastSnapshotAt ? fmtDate(lastSnapshotAt) : "no snapshots yet";
-    return `Derived from ${count} connected account${count === 1 ? "" : "s"} · last snapshot ${when}`;
+    const last = accounts.map((a) => lastSnapshotDays.get(a.account_id) ?? "").sort().pop();
+    const when = last ? fmtDate(new Date(last + "T00:00:00")) : "no snapshots yet";
+    const which = byCurrency.length > 1 ? ` in ${currencyName(currency ?? "")}` : "";
+    return `Derived from ${count} connected account${count === 1 ? "" : "s"}${which} · last snapshot ${when}`;
   });
 </script>
 
@@ -178,6 +197,23 @@
       <span>No accounts connected yet. Connect accounts to start tracking.</span>
     </div>
   {:else}
+    {#if byCurrency.length > 1}
+      <div class="nw-currencies" role="tablist" aria-label="Currency">
+        {#each byCurrency as c (c.currency)}
+          <button
+            class="nw-currency {c.currency === currency ? 'on' : ''}"
+            role="tab"
+            aria-selected={c.currency === currency}
+            onclick={() => setCurrency(c.currency)}
+          >
+            <span class="nw-currency-code">{currencyName(c.currency)}</span>
+            <span class="nw-currency-net mono">{sdk.currency.format(c.net, c.currency)}</span>
+            <span class="nw-currency-count">{c.accounts} account{c.accounts === 1 ? "" : "s"}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
     <div class="nw-hero-panel">
       <div class="nw-hero-left">
         <div class="section-title">{heroLabel()}</div>

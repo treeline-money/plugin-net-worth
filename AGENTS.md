@@ -20,6 +20,7 @@ A Treeline plugin that renders net worth over time from accounts and balance sna
 npm install          # Install dependencies
 npm run build        # Build to dist/index.js
 npm run dev          # Watch mode
+npm test             # Unit tests
 tl plugin install .  # Install locally for testing
 ```
 
@@ -27,7 +28,7 @@ tl plugin install .  # Install locally for testing
 
 This plugin does not own any tables. It reads:
 
-- `sys_accounts` — name, type, classification, balance
+- `sys_accounts` — name, type, classification, currency, balance
 - `sys_balance_snapshots` — historical balances per account
 
 Settings (breakdown mode, excluded account IDs) persist via `sdk.settings.get/set`.

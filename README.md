@@ -7,6 +7,7 @@ A [Treeline](https://github.com/treeline-money/treeline) plugin for tracking net
 - **Trend chart** — net worth across 1M, 3M, 6M, YTD, 1Y, or all-time
 - **Period movers** — which accounts contributed or detracted most over the selected window
 - **Breakdown** — drill into assets and liabilities by account, or group by portfolio asset class (cash, investments, retirement, credit, loans)
+- **Several currencies** — a net worth for each currency your accounts have, never added together
 - **Account exclusions** — hide accounts you don't want counted
 - **Auto-derived** — reads your existing accounts and balance snapshots; no extra data entry
 

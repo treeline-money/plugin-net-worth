@@ -3,6 +3,7 @@ import type {
   Account,
   AccountWithSeries,
   CategoryGroup,
+  CurrencyTotal,
   Mover,
   PortfolioClass,
   PortfolioSummary,
@@ -39,6 +40,7 @@ interface AccountRow {
   institution_name: string | null;
   account_type: string | null;
   classification: string | null;
+  currency: string | null;
   balance: number | string | null;
   last_snapshot_at: string | null;
 }
@@ -51,6 +53,7 @@ export async function loadAccounts(sdk: PluginSDK): Promise<Account[]> {
       a.institution_name,
       a.account_type,
       COALESCE(a.classification, 'asset') AS classification,
+      a.currency,
       COALESCE(latest.balance, a.balance, 0) AS balance,
       CAST(latest.snap_time AS VARCHAR) AS last_snapshot_at
     FROM accounts a
@@ -77,6 +80,7 @@ export async function loadAccounts(sdk: PluginSDK): Promise<Account[]> {
       institution_name: r.institution_name,
       account_type: r.account_type,
       classification,
+      currency: r.currency || sdk.currency.getUserCurrency(),
       balance: Number(r.balance) || 0,
       cat: categoryFor(r.account_type, classification),
       lastSnapshotAt,
@@ -226,6 +230,25 @@ export function computeTotals(
     else liabs += a.balance;
   }
   return { assets, liabs, net: assets + liabs, byCat };
+}
+
+/**
+ * One total for each currency, because there's no exchange rate to add them with. The
+ * one from Settings comes first.
+ */
+export function totalsByCurrency(
+  accounts: AccountWithSeries[],
+  excluded: Set<string>,
+  userCurrency: string,
+): CurrencyTotal[] {
+  const currencies = [...new Set(accounts.map((a) => a.currency))].sort(
+    (a, b) =>
+      Number(b === userCurrency) - Number(a === userCurrency) || a.localeCompare(b),
+  );
+  return currencies.map((currency) => {
+    const own = accounts.filter((a) => a.currency === currency);
+    return { currency, net: computeTotals(own, excluded).net, accounts: own.length };
+  });
 }
 
 export function computeMovers(

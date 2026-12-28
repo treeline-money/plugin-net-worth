@@ -14,6 +14,8 @@ Your accounts already have balances and balance history. The plugin computes net
 - **Top movers** - Which accounts contributed or detracted the most
 - **Breakdown** - Drill into assets and liabilities by account, or group by portfolio asset class (cash, investments, retirement, credit, loans)
 
+- **Several currencies** - If your accounts have different currencies, you get a net worth for each, and pick which one to look at
+
 ## Getting started
 
 Connect or manually add your accounts. The plugin reads balance snapshots from your accounts — if you sync through an integration or set balances manually, history accrues automatically. Switch the time range or the breakdown mode from the top of the view.
