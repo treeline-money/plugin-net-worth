@@ -168,7 +168,7 @@
 .nw-range-pill.on {
   color: var(--accent-primary);
   background: var(--bg-active);
-  border-color: rgba(106, 170, 131, 0.3);
+  border-color: color-mix(in srgb, var(--accent-primary) 30%, transparent);
 }
 
 /* ---------- Trend chart ---------- */
@@ -340,7 +340,7 @@
 
 .nw-seg-count {
   margin-left: 6px;
-  background: rgba(106, 170, 131, 0.18);
+  background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
   color: var(--accent-primary);
   padding: 0 5px;
   border-radius: 3px;

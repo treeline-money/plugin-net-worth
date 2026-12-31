@@ -23,11 +23,13 @@
 
   function ensureStyles() {
     if (typeof document === "undefined") return;
-    if (document.getElementById(STYLE_ID)) return;
-    const el = document.createElement("style");
-    el.id = STYLE_ID;
-    el.textContent = styleText;
-    document.head.appendChild(el);
+    let el = document.getElementById(STYLE_ID);
+    if (!el) {
+      el = document.createElement("style");
+      el.id = STYLE_ID;
+      document.head.appendChild(el);
+    }
+    el.textContent = styleText; // Also after an update, which doesn't need a restart
   }
 
   interface Props {
@@ -82,7 +84,6 @@
   let topLosers = $derived(movers.filter((m) => m.chg < 0).slice(0, 3));
 
   async function initialize() {
-    loading = true;
     errorMsg = null;
     ensureStyles();
     try {

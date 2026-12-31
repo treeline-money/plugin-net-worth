@@ -49,7 +49,7 @@ export async function loadAccounts(sdk: PluginSDK): Promise<Account[]> {
   const rows = await sdk.sql<AccountRow>(`
     SELECT
       a.account_id,
-      COALESCE(a.nickname, a.name) AS name,
+      COALESCE(NULLIF(a.nickname, ''), a.name) AS name,
       a.institution_name,
       a.account_type,
       COALESCE(a.classification, 'asset') AS classification,
@@ -300,7 +300,7 @@ export async function loadPortfolio(
     rows = await sdk.sql<PortfolioRow>(`
       SELECT
         p.account_id,
-        COALESCE(a.nickname, a.name) AS account_name,
+        COALESCE(NULLIF(a.nickname, ''), a.name) AS account_name,
         p.symbol,
         p.name,
         p.qty,
