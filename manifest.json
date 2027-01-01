@@ -1,6 +1,6 @@
 {
   "author": "Treeline",
-  "description": "Track net worth over time: trend chart, period movers, and by-account or portfolio-asset-class breakdowns.",
+  "description": "Track net worth over time, with what moved it and a breakdown by account.",
   "icon": "trending-up",
   "id": "net-worth",
   "main": "index.js",

@@ -8,7 +8,7 @@ export const plugin: Plugin = {
     name: "Net Worth",
     version: "0.1.0",
     description:
-      "Track net worth over time: trend chart, period movers, and by-account or portfolio-asset-class breakdowns.",
+      "Track net worth over time, with what moved it and a breakdown by account.",
     author: "Treeline",
     icon: "trending-up",
     permissions: {

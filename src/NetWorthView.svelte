@@ -73,6 +73,10 @@
   let fullSeries = $derived(aggregateNetWorth(accounts, excluded));
   let series = $derived(sliceRange(fullSeries, rangeId));
   let movers = $derived(computeMovers(accounts, rangeId, excluded));
+  // "1Y" isn't true if there's only half a year.
+  let period = $derived(
+    rangeId !== "ALL" && series.length > 0 && series.length === fullSeries.length ? `since ${fmtDate(series[0].t)}` : rangeId,
+  );
 
   let current = $derived(series.length > 0 ? series[series.length - 1].v : 0);
   let first = $derived(series.length > 0 ? series[0].v : 0);
@@ -228,7 +232,7 @@
           <span class="nw-delta-pct mono {chg >= 0 ? 'positive' : 'negative'}">
             {chgPct >= 0 ? "+" : "−"}{Math.abs(chgPct).toFixed(2)}%
           </span>
-          <span class="nw-delta-label">{rangeId}</span>
+          <span class="nw-delta-label">{period}</span>
         </div>
         <div class="nw-sub-stats">
           <div>
@@ -269,7 +273,7 @@
 
     <div class="nw-movers">
       <div class="nw-movers-col">
-        <div class="section-title">Top contributors · {rangeId}</div>
+        <div class="section-title">Top contributors · {period}</div>
         {#if topGainers.length === 0}
           <div class="nw-movers-empty">No positive movement this period.</div>
         {:else}
@@ -289,7 +293,7 @@
         {/if}
       </div>
       <div class="nw-movers-col">
-        <div class="section-title">Top detractors · {rangeId}</div>
+        <div class="section-title">Top detractors · {period}</div>
         {#if topLosers.length === 0}
           <div class="nw-movers-empty">No detractors this period.</div>
         {:else}
